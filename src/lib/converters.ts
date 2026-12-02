@@ -1,6 +1,7 @@
 import type { Book, Category, Author } from '../types'
 import type { SupabaseBook, BookFile, Category as SupabaseCategory, SupabaseAuthor } from './supabase'
 import { getBookCoverUrl, getBookFileUrl } from './supabase'
+import { bookFormatKey, sizesFromBookFiles } from './book-file-sizes'
 
 /**
  * Supabase book verisini frontend Book formatına dönüştürür
@@ -24,21 +25,15 @@ export function convertSupabaseBookToBook(supabaseBook: SupabaseBook): Book {
   const categorySlug = cat?.slug;
   const categoryId = cat?.id;
 
-  // Book files'ı formats objesine dönüştür ve Storage URL'lerini al
   const formats: { epub?: string; pdf?: string; doc?: string } = {};
-  
-  if (supabaseBook.book_files && supabaseBook.book_files.length > 0) {
+  if (supabaseBook.book_files?.length) {
     supabaseBook.book_files.forEach((file: BookFile) => {
       const fileUrl = getBookFileUrl(file.file_url);
-      
-      // Format kontrolü case-insensitive (büyük/küçük harf duyarsız)
-      const formatLower = file.format.toLowerCase();
-      
-      if (formatLower === 'epub') formats.epub = fileUrl;
-      if (formatLower === 'pdf') formats.pdf = fileUrl;
-      if (formatLower === 'docx' || formatLower === 'doc') formats.doc = fileUrl;
+      const key = bookFormatKey(file.format);
+      if (key) formats[key] = fileUrl;
     });
   }
+  const { formatSizes, fileSize } = sizesFromBookFiles(supabaseBook.book_files);
 
   // Kapak resmini Storage'dan al
   const coverImageUrl = getBookCoverUrl(supabaseBook.cover_image_url);
@@ -57,8 +52,9 @@ export function convertSupabaseBookToBook(supabaseBook: SupabaseBook): Book {
     description: supabaseBook.description || '',
     coverImage: coverImageUrl,
     formats,
+    formatSizes,
     pages: supabaseBook.pages || 0,
-    fileSize: supabaseBook.file_size || '0 MB',
+    fileSize,
     downloadCount: supabaseBook.download_count || 0,
     language: ((supabaseBook.language_code || supabaseBook.language) as 'tr' | 'en' | 'ru' | 'az') || 'tr',
     createdAt: new Date(supabaseBook.created_at),

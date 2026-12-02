@@ -2,7 +2,8 @@
 
 Okuyucu mobil uygulaması (iOS / Android / React Native / Flutter) için HTTP API rehberi.
 
-Hesap işlemleri (kayıt, profil, şifre, silme): [`MOBILE_API_ACCOUNT.md`](./MOBILE_API_ACCOUNT.md).
+Hesap işlemleri (kayıt, profil, şifre, silme): [`MOBILE_API_ACCOUNT.md`](./MOBILE_API_ACCOUNT.md).  
+Dosya boyutları (`fileSize` / `formatSizes`): [`MOBILE_API_FILE_SIZES.md`](./MOBILE_API_FILE_SIZES.md).
 
 **Base URL:** `https://<PRODUCTION_DOMAIN>`  
 Örnek local: `http://localhost:3000`
@@ -52,8 +53,9 @@ Cookie (`sb-user-token`) mobilde gerekli değildir; gönderilse de Bearer öncel
 | `categoryId` | string? | Kategori UUID |
 | `categorySlug` | string? | Kategori slug |
 | `formats` | `{ pdf?, epub?, doc? }` | Dosya path/URL |
+| `formatSizes` | `{ pdf?, epub?, doc? }` | Format başına boyut metni (`"2.5 MB"`). `book_files.file_size_text` |
 | `pages` | number | Sayfa |
-| `fileSize` | string | Boyut metni |
+| `fileSize` | string | Özet boyut: PDF varsa o, yoksa EPUB/DOC. Kayıt yoksa `""` |
 | `downloadCount` | number | İndirme sayısı |
 | `language` | `tr` \| `en` \| `ru` \| `az` | Dil |
 | `createdAt` / `updatedAt` | string (ISO) | Tarihler |

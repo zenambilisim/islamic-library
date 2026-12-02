@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, Eye, FileText, User, Loader2 } from 'lucide-react';
 import type { Book } from '@/types';
+import type { BookFormatKey } from '@/lib/book-file-sizes';
 import { downloadBookAsset, safeDownloadBasename } from '@/lib/download-book-file';
 import { isUnknownAuthorDisplayName, resolveAuthorDisplayName } from '@/lib/author-display-name';
 import { useBookModal } from '@/contexts/BookModalContext';
@@ -104,9 +105,10 @@ const BookDetailContent = ({ book }: BookDetailContentProps) => {
 
             <div className="space-y-2">
               <p className="text-sm font-medium text-ink-muted">{t('book.formats')}:</p>
-              {Object.entries(book.formats).map(
-                ([format, url]) =>
-                  url && (
+              {Object.entries(book.formats).map(([format, url]) => {
+                if (!url) return null;
+                const size = book.formatSizes?.[format as BookFormatKey];
+                return (
                     <button
                       key={format}
                       type="button"
@@ -124,12 +126,13 @@ const BookDetailContent = ({ book }: BookDetailContentProps) => {
                           <Download size={16} />
                           <span>
                             {t('common.download')} {format.toUpperCase()}
+                            {size ? ` (${size})` : ''}
                           </span>
                         </>
                       )}
                     </button>
-                  )
-              )}
+                );
+              })}
             </div>
 
             <ReadingListControls bookId={book.id} />
@@ -163,6 +166,24 @@ const BookDetailContent = ({ book }: BookDetailContentProps) => {
         <div className="border-t border-[var(--border)] pt-6">
           <h3 className="mb-3 text-lg font-semibold text-ink">{t('book.publicationInfo')}</h3>
           <div className="space-y-1 text-sm text-ink-muted">
+            {book.pages > 0 && (
+              <p>
+                <span className="font-medium">{t('book.pages')}:</span>{' '}
+                {book.pages.toLocaleString(locale)}
+              </p>
+            )}
+            {(['pdf', 'epub', 'doc'] as BookFormatKey[]).map((format) => {
+              const size = book.formatSizes?.[format];
+              if (!size || !book.formats[format]) return null;
+              return (
+                <p key={format}>
+                  <span className="font-medium">
+                    {t('book.fileSize')} ({format.toUpperCase()}):
+                  </span>{' '}
+                  {size}
+                </p>
+              );
+            })}
             <p>
               <span className="font-medium">{t('book.dateAdded')}:</span>{' '}
               {createdAt.toLocaleDateString(locale)}

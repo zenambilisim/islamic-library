@@ -24,7 +24,14 @@ export interface Book {
     pdf?: string;
     doc?: string;
   };
+  /** Format başına `book_files.file_size_text` */
+  formatSizes?: {
+    epub?: string;
+    pdf?: string;
+    doc?: string;
+  };
   pages: number;
+  /** Özet boyut: PDF varsa o, yoksa ilk mevcut format */
   fileSize: string;
   downloadCount: number;
   language: 'tr' | 'en' | 'ru' | 'az';

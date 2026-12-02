@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, Download, Eye, Loader2 } from 'lucide-react';
 import type { Book } from '@/types';
+import type { BookFormatKey } from '@/lib/book-file-sizes';
 import { useBookModal } from '@/contexts/BookModalContext';
 import { downloadBookAsset, safeDownloadBasename } from '@/lib/download-book-file';
 import { isUnknownAuthorDisplayName, resolveAuthorDisplayName } from '@/lib/author-display-name';
@@ -87,6 +88,12 @@ const BookCard: React.FC<BookCardProps> = ({ book, variant = 'default' }) => {
                 </span>
               </>
             )}
+            {book.fileSize && (
+              <>
+                <span className="h-1 w-1 shrink-0 rounded-full bg-ink-faint" />
+                <span className="shrink-0 tabular-nums">{book.fileSize}</span>
+              </>
+            )}
           </p>
         </div>
       </article>
@@ -139,12 +146,21 @@ const BookCard: React.FC<BookCardProps> = ({ book, variant = 'default' }) => {
           <p className="line-clamp-2 shrink-0 text-right text-xs text-ink-faint">{book.category}</p>
         </div>
 
-        {book.pages > 0 && (
-          <div className="mb-3 flex items-center gap-1.5 text-xs text-ink-muted">
-            <BookOpen size={14} className="shrink-0 text-accent" aria-hidden />
-            <span>
-              {book.pages.toLocaleString()} {t('book.pages')}
-            </span>
+        {(book.pages > 0 || book.fileSize) && (
+          <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
+            {book.pages > 0 && (
+              <span className="inline-flex items-center gap-1.5">
+                <BookOpen size={14} className="shrink-0 text-accent" aria-hidden />
+                <span>
+                  {book.pages.toLocaleString()} {t('book.pages')}
+                </span>
+              </span>
+            )}
+            {book.fileSize && (
+              <span className="tabular-nums">
+                {t('book.fileSize')}: {book.fileSize}
+              </span>
+            )}
           </div>
         )}
 
@@ -153,9 +169,10 @@ const BookCard: React.FC<BookCardProps> = ({ book, variant = 'default' }) => {
         </p>
 
         <div className="mt-auto flex flex-wrap gap-2 pt-4">
-          {Object.entries(book.formats).map(
-            ([format, url]) =>
-              url && (
+          {Object.entries(book.formats).map(([format, url]) => {
+            if (!url) return null;
+            const size = book.formatSizes?.[format as BookFormatKey];
+            return (
                 <button
                   key={format}
                   type="button"
@@ -168,10 +185,13 @@ const BookCard: React.FC<BookCardProps> = ({ book, variant = 'default' }) => {
                   ) : (
                     <Download size={12} />
                   )}
-                  <span>{format.toUpperCase()}</span>
+                  <span>
+                    {format.toUpperCase()}
+                    {size ? ` · ${size}` : ''}
+                  </span>
                 </button>
-              ),
-          )}
+            );
+          })}
         </div>
       </div>
     </div>

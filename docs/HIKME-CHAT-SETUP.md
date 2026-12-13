@@ -442,6 +442,7 @@ Kurulumu tamamladığınızda şunların hepsi ✅ olmalı:
 - [ ] `npm run index:books` en az bir kitap için `completed` üretti
 - [ ] `select count(*) from book_file_chunks` > 0
 - [ ] `npm run dev` ile Hikme panelinden soru sorulduğunda cevap geliyor
+- [ ] `docs/chat-settings.sql` çalıştırıldı (admin Chat Settings kaydı için)
 - [ ] Production ortamında aynı env değişkenleri tanımlı
 
 ---
@@ -451,6 +452,7 @@ Kurulumu tamamladığınızda şunların hepsi ✅ olmalı:
 | Dosya | Açıklama |
 |-------|----------|
 | `docs/rag-setup.sql` | Supabase SQL kurulumu |
+| `docs/chat-settings.sql` | Admin sohbet ayarları tablosu |
 | `scripts/index-books.mjs` | PDF indexleme script'i |
 | `src/app/api/chat/route.ts` | Chat API endpoint |
 | `src/lib/chat-rag.ts` | Embedding + arama + GPT mantığı |

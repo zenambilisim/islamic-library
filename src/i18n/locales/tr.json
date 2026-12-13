@@ -146,6 +146,9 @@
   "hikme": {
     "name": "Hikme",
     "status": "Kütüphanenin yapay zekâ rehberi · çevrimiçi",
+    "disabledStatus": "Şu anda çevrimdışı",
+    "disabledBody": "Hikme şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.",
+    "disabledPlaceholder": "Sohbet kapalı",
     "newChat": "Yeni sohbet",
     "more": "Daha fazla",
     "open": "Aç",
@@ -308,7 +311,8 @@
       "adminArea": "Admin",
       "bulkUpload": "Toplu yükle",
       "changePassword": "Şifre değiştir",
-      "traffic": "Site trafiği"
+      "traffic": "Site trafiği",
+      "chatSettings": "Chat Settings"
     },
     "changePassword": {
       "title": "Şifre değiştir",
@@ -338,7 +342,71 @@
       "authorsDesc": "Yazar listesini yönetin ve yeni yazar ekleyin",
       "goToAuthors": "Yazar sayfasına git",
       "categoriesDesc": "Kategori listesi ve yeni kategori ekleme",
-      "goToCategories": "Kategori sayfasına git"
+      "goToCategories": "Kategori sayfasına git",
+      "chatSettingsDesc": "Hikme sohbet asistanını yapılandırın",
+      "goToChatSettings": "Chat ayarlarına git"
+    },
+    "chatSettings": {
+      "title": "Chat Settings",
+      "description": "Hikme sohbet asistanının modelini, talimatını ve RAG ayarlarını yönetin.",
+      "loading": "Ayarlar yükleniyor…",
+      "enabled": "Hikme sohbetini aç",
+      "enabledHint": "Kapatıldığında panel görünür kalır; kullanıcıya mesaj gösterilir ve OpenAI çağrısı yapılmaz.",
+      "model": "Cevap modeli",
+      "modelHint": "Yalnızca sohbet cevabı için kullanılır. Embedding modeli (text-embedding-3-small) değişmez.",
+      "customModel": "Özel model kimliği",
+      "displayName": "Asistan adı",
+      "tone": "Cevap üslubu",
+      "toneHint": "Sistem talimatına eklenir. Samimi / nötr / resmi.",
+      "tones": {
+        "casual": "Samimi",
+        "neutral": "Nötr",
+        "formal": "Resmi"
+      },
+      "length": "Cevap uzunluğu",
+      "lengthHint": "Kısa ve anlaşılır, dengeli veya uzun ve ayrıntılı.",
+      "lengths": {
+        "concise": "Kısa ve anlaşılır",
+        "balanced": "Dengeli",
+        "detailed": "Uzun ve detaylı"
+      },
+      "systemPrompt": "Sistem talimatı",
+      "systemPromptHint": "Modelin nasıl cevap vereceğini belirler. Cevap dili otomatik eklenir.",
+      "temperature": "Yaratıcılık (temperature)",
+      "temperatureUnsupported": "Bu model temperature parametresini desteklemez; değer yok sayılır.",
+      "maxTokens": "Maksimum çıktı (max_output_tokens)",
+      "maxTokensHint": "Bu model için üst sınır {{max}}.",
+      "reasoning": "Akıl yürütme (reasoning.effort)",
+      "reasoningHint": "Yalnızca destekleyen modellerde Responses API’ye gönderilir.",
+      "reasoningEfforts": {
+        "none": "Yok",
+        "minimal": "Minimal",
+        "low": "Düşük",
+        "medium": "Orta",
+        "high": "Yüksek"
+      },
+      "chunkCount": "Kaynak parça sayısı",
+      "chunkCountHint": "Her soruda modele gönderilecek RAG parça sayısı (3–30).",
+      "similarity": "Benzerlik eşiği",
+      "similarityHint": "Düşük eşik daha fazla, yüksek eşik daha seçici sonuç getirir.",
+      "testQuestion": "Test sorusu",
+      "testHint": "Kaydetmeden mevcut taslak ayarlarla bir cevap üretir. Kullanıcıya görünmez.",
+      "testPlaceholder": "Örn. Sabır konusunda kütüphanede ne var?",
+      "test": "Test et",
+      "testing": "Test ediliyor…",
+      "testEmpty": "Model boş cevap üretti.",
+      "testQuestionRequired": "Test için bir soru yazın.",
+      "testError": "Test başarısız oldu.",
+      "save": "Kaydet",
+      "saving": "Kaydediliyor…",
+      "reset": "Varsayılana dön",
+      "revert": "Öncekine dön",
+      "revertSuccess": "Önceki ayarlar geri yüklendi.",
+      "revertError": "Önceki ayarlara dönülemedi.",
+      "success": "Ayarlar kaydedildi.",
+      "error": "Ayarlar kaydedilemedi.",
+      "loadError": "Ayarlar yüklenemedi.",
+      "missingTable": "chat_settings tablosu eksik veya güncel değil. docs/chat-settings.sql dosyasını Supabase SQL Editor’de çalıştırın."
     },
     "traffic": {
       "title": "Site trafiği",

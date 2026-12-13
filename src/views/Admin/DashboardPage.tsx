@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, FolderTree, Globe, Users } from 'lucide-react';
+import { BookOpen, FolderTree, Globe, MessageSquare, Users } from 'lucide-react';
 import AdminShell from '@/components/admin/AdminShell';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { adminDashCard, adminDashCardIcon } from '@/components/admin/admin-classes';
@@ -38,6 +38,13 @@ const DashboardPage = () => {
       title: t('admin.nav.categories'),
       desc: t('admin.dashboard.categoriesDesc'),
       cta: t('admin.dashboard.goToCategories'),
+    },
+    {
+      href: '/admin/chat-settings',
+      icon: MessageSquare,
+      title: t('admin.nav.chatSettings'),
+      desc: t('admin.dashboard.chatSettingsDesc'),
+      cta: t('admin.dashboard.goToChatSettings'),
     },
   ];
 

@@ -9,6 +9,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import BookDetailModal from '@/components/books/BookDetailModal';
 import {
+  ChatUiSettingsProvider,
   GlobalHikmeChatMobile,
   GlobalHikmeChatSidebar,
   HikmeChatBooksProvider,
@@ -61,7 +62,9 @@ export default function PublicClientShell({
         <SearchProvider>
           <BookModalProvider>
             <HikmeChatBooksProvider>
-              <ShellInner>{children}</ShellInner>
+              <ChatUiSettingsProvider>
+                <ShellInner>{children}</ShellInner>
+              </ChatUiSettingsProvider>
             </HikmeChatBooksProvider>
           </BookModalProvider>
         </SearchProvider>

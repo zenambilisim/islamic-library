@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { generateChatBlocks, isChatRagConfigured } from '@/lib/chat-rag';
 import type { ChatHistoryTurn } from '@/lib/chat-rag';
+import { getChatSettings } from '@/lib/chat-settings';
 
 const MAX_MESSAGE_LEN = 2000;
 
@@ -30,6 +31,14 @@ export async function POST(request: NextRequest) {
   if (!isChatRagConfigured()) {
     return NextResponse.json(
       { success: false, message: 'Chat service is not configured.' },
+      { status: 503 },
+    );
+  }
+
+  const { settings } = await getChatSettings();
+  if (!settings.enabled) {
+    return NextResponse.json(
+      { success: false, message: 'Chat is disabled.' },
       { status: 503 },
     );
   }

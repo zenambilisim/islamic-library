@@ -143,6 +143,9 @@
   "hikme": {
     "name": "Hikma",
     "status": "Your library AI guide · online",
+    "disabledStatus": "Currently offline",
+    "disabledBody": "Hikma is unavailable right now. Please try again later.",
+    "disabledPlaceholder": "Chat is disabled",
     "newChat": "New chat",
     "more": "More",
     "open": "Open",
@@ -305,7 +308,8 @@
       "adminArea": "Admin",
       "bulkUpload": "Bulk upload",
       "changePassword": "Change password",
-      "traffic": "Site traffic"
+      "traffic": "Site traffic",
+      "chatSettings": "Chat Settings"
     },
     "changePassword": {
       "title": "Change password",
@@ -335,7 +339,71 @@
       "authorsDesc": "Manage authors and add new ones",
       "goToAuthors": "Go to authors",
       "categoriesDesc": "Manage categories and add new ones",
-      "goToCategories": "Go to categories"
+      "goToCategories": "Go to categories",
+      "chatSettingsDesc": "Configure the Hikme chat assistant",
+      "goToChatSettings": "Go to chat settings"
+    },
+    "chatSettings": {
+      "title": "Chat Settings",
+      "description": "Manage Hikme’s model, instructions, and RAG settings.",
+      "loading": "Loading settings…",
+      "enabled": "Enable Hikme chat",
+      "enabledHint": "When off, the panel stays visible with a notice and no OpenAI calls are made.",
+      "model": "Reply model",
+      "modelHint": "Used only for chat replies. The embedding model (text-embedding-3-small) does not change.",
+      "customModel": "Custom model ID",
+      "displayName": "Assistant name",
+      "tone": "Reply tone",
+      "toneHint": "Appended to the system instructions. Casual / neutral / formal.",
+      "tones": {
+        "casual": "Casual",
+        "neutral": "Neutral",
+        "formal": "Formal"
+      },
+      "length": "Reply length",
+      "lengthHint": "Short and clear, balanced, or long and detailed.",
+      "lengths": {
+        "concise": "Short and clear",
+        "balanced": "Balanced",
+        "detailed": "Long and detailed"
+      },
+      "systemPrompt": "System instructions",
+      "systemPromptHint": "Controls how the model answers. Reply language is added automatically.",
+      "temperature": "Creativity (temperature)",
+      "temperatureUnsupported": "This model does not support temperature; the value is ignored.",
+      "maxTokens": "Maximum output (max_output_tokens)",
+      "maxTokensHint": "Upper limit for this model is {{max}}.",
+      "reasoning": "Reasoning (reasoning.effort)",
+      "reasoningHint": "Sent to the Responses API only when the model supports it.",
+      "reasoningEfforts": {
+        "none": "None",
+        "minimal": "Minimal",
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High"
+      },
+      "chunkCount": "Source chunk count",
+      "chunkCountHint": "How many RAG chunks to send with each question (3–30).",
+      "similarity": "Similarity threshold",
+      "similarityHint": "Lower brings more results; higher is more selective.",
+      "testQuestion": "Test question",
+      "testHint": "Generates a reply with the current draft settings without saving. Invisible to users.",
+      "testPlaceholder": "e.g. What does the library say about patience?",
+      "test": "Test",
+      "testing": "Testing…",
+      "testEmpty": "The model returned an empty reply.",
+      "testQuestionRequired": "Enter a question to test.",
+      "testError": "Test failed.",
+      "save": "Save",
+      "saving": "Saving…",
+      "reset": "Reset to defaults",
+      "revert": "Revert previous",
+      "revertSuccess": "Previous settings restored.",
+      "revertError": "Could not revert previous settings.",
+      "success": "Settings saved.",
+      "error": "Could not save settings.",
+      "loadError": "Could not load settings.",
+      "missingTable": "The chat_settings table is missing or outdated. Run docs/chat-settings.sql in the Supabase SQL Editor."
     },
     "traffic": {
       "title": "Site traffic",

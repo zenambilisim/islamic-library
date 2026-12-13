@@ -143,6 +143,9 @@
   "hikme": {
     "name": "Хикма",
     "status": "ИИ-гид библиотеки · онлайн",
+    "disabledStatus": "Сейчас офлайн",
+    "disabledBody": "Хикма сейчас недоступна. Пожалуйста, попробуйте позже.",
+    "disabledPlaceholder": "Чат отключён",
     "newChat": "Новый чат",
     "more": "Ещё",
     "open": "Открыть",
@@ -305,7 +308,8 @@
       "adminArea": "Админ",
       "bulkUpload": "Массовая загрузка",
       "changePassword": "Сменить пароль",
-      "traffic": "Трафик сайта"
+      "traffic": "Трафик сайта",
+      "chatSettings": "Chat Settings"
     },
     "changePassword": {
       "title": "Сменить пароль",
@@ -335,7 +339,71 @@
       "authorsDesc": "Управление авторами и добавление новых",
       "goToAuthors": "К авторам",
       "categoriesDesc": "Управление категориями",
-      "goToCategories": "К категориям"
+      "goToCategories": "К категориям",
+      "chatSettingsDesc": "Настройка чат-ассистента Hikme",
+      "goToChatSettings": "К настройкам чата"
+    },
+    "chatSettings": {
+      "title": "Chat Settings",
+      "description": "Управляйте моделью, инструкцией и RAG-настройками Hikme.",
+      "loading": "Загрузка настроек…",
+      "enabled": "Включить чат Hikme",
+      "enabledHint": "Если выключить, панель остаётся видимой с сообщением, вызовы OpenAI не выполняются.",
+      "model": "Модель ответа",
+      "modelHint": "Только для ответов чата. Модель эмбеддингов (text-embedding-3-small) не меняется.",
+      "customModel": "Свой идентификатор модели",
+      "displayName": "Имя ассистента",
+      "tone": "Тон ответа",
+      "toneHint": "Добавляется к системной инструкции. Дружелюбный / нейтральный / официальный.",
+      "tones": {
+        "casual": "Дружелюбный",
+        "neutral": "Нейтральный",
+        "formal": "Официальный"
+      },
+      "length": "Длина ответа",
+      "lengthHint": "Кратко и ясно, сбалансированно или подробно.",
+      "lengths": {
+        "concise": "Кратко и ясно",
+        "balanced": "Сбалансированно",
+        "detailed": "Длинно и подробно"
+      },
+      "systemPrompt": "Системная инструкция",
+      "systemPromptHint": "Определяет, как модель отвечает. Язык ответа добавляется автоматически.",
+      "temperature": "Креативность (temperature)",
+      "temperatureUnsupported": "Эта модель не поддерживает temperature; значение игнорируется.",
+      "maxTokens": "Максимум выхода (max_output_tokens)",
+      "maxTokensHint": "Верхний предел для этой модели: {{max}}.",
+      "reasoning": "Рассуждение (reasoning.effort)",
+      "reasoningHint": "Отправляется в Responses API только если модель это поддерживает.",
+      "reasoningEfforts": {
+        "none": "Нет",
+        "minimal": "Минимальный",
+        "low": "Низкий",
+        "medium": "Средний",
+        "high": "Высокий"
+      },
+      "chunkCount": "Число фрагментов",
+      "chunkCountHint": "Сколько RAG-фрагментов отправлять с каждым вопросом (3–30).",
+      "similarity": "Порог сходства",
+      "similarityHint": "Ниже — больше результатов, выше — строже отбор.",
+      "testQuestion": "Тестовый вопрос",
+      "testHint": "Генерирует ответ по текущему черновику без сохранения. Пользователям не видно.",
+      "testPlaceholder": "Напр. Что в библиотеке сказано о терпении?",
+      "test": "Тест",
+      "testing": "Тестирование…",
+      "testEmpty": "Модель вернула пустой ответ.",
+      "testQuestionRequired": "Введите вопрос для теста.",
+      "testError": "Тест не удался.",
+      "save": "Сохранить",
+      "saving": "Сохранение…",
+      "reset": "Сбросить",
+      "revert": "Вернуть предыдущие",
+      "revertSuccess": "Предыдущие настройки восстановлены.",
+      "revertError": "Не удалось вернуть предыдущие настройки.",
+      "success": "Настройки сохранены.",
+      "error": "Не удалось сохранить настройки.",
+      "loadError": "Не удалось загрузить настройки.",
+      "missingTable": "Таблица chat_settings отсутствует или устарела. Выполните docs/chat-settings.sql в SQL Editor Supabase."
     },
     "traffic": {
       "title": "Трафик сайта",

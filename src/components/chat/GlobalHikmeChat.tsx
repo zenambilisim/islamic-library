@@ -1,6 +1,14 @@
 'use client';
 
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import type { Book } from '@/types';
 import HikmeChatPanel from '@/components/chat/HikmeChatPanel';
 import ChatPearl from '@/components/chat/ChatPearl';
@@ -15,6 +23,40 @@ const ChatBooksContext = createContext<ChatBooksContextValue>({
 
 export function useChatBooks() {
   return useContext(ChatBooksContext);
+}
+
+interface ChatUiSettings {
+  enabled: boolean;
+  displayName: string;
+}
+
+const ChatUiContext = createContext<ChatUiSettings>({ enabled: true, displayName: '' });
+
+export function useChatUiSettings() {
+  return useContext(ChatUiContext);
+}
+
+export function ChatUiSettingsProvider({ children }: { children: ReactNode }) {
+  const [settings, setSettings] = useState<ChatUiSettings>({ enabled: true, displayName: '' });
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch('/api/chat/settings')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        setSettings({
+          enabled: data.enabled !== false,
+          displayName: typeof data.displayName === 'string' ? data.displayName : '',
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return <ChatUiContext.Provider value={settings}>{children}</ChatUiContext.Provider>;
 }
 
 /** In-memory cache ile kitapları ID'ye göre talep üzerine çeker. */

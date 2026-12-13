@@ -1,18 +1,31 @@
 import OpenAI from 'openai';
 import { supabaseAdmin } from '@/lib/supabase-server';
 import type { ChatBlock } from '@/lib/hikme-chat';
+import { getChatSettings } from '@/lib/chat-settings';
+import {
+  styleInstructions,
+  type ChatReplyLength,
+  type ChatReplyTone,
+  type ChatSettings,
+} from '@/lib/chat-settings-defaults';
+import { getChatModelCapabilities } from '@/lib/chat-models';
 
 const EMBEDDING_MODEL = 'text-embedding-3-small';
-const CHAT_MODEL = 'gpt-4o-mini';
-const MATCH_THRESHOLD = 0.35;
 /** Early-exit only when top hits are strong enough (avoids weak false positives). */
 const EARLY_EXIT_THRESHOLD = 0.48;
-const MATCH_COUNT = 6;
 const BATCH_SEARCH_CONCURRENCY = 8;
 const MAX_BATCH_TASKS = 24;
 const PER_BATCH_TIMEOUT_MS = 4000;
 const TOTAL_SEARCH_BUDGET_MS = 10000;
-const PER_BATCH_MATCH_LIMIT = MATCH_COUNT * 2;
+
+type RagLimits = { matchCount: number; matchThreshold: number };
+
+function ragLimitsFromSettings(settings: ChatSettings): RagLimits {
+  return {
+    matchCount: settings.chunkCount,
+    matchThreshold: settings.similarityThreshold,
+  };
+}
 const MAX_MESSAGE_LEN = 2000;
 const MAX_HISTORY = 8;
 const MAX_CATALOG_BOOKS = 8;
@@ -204,16 +217,17 @@ async function fetchReadyIndexBatches(language: string | null): Promise<FetchBat
 function rankMatchedChunks(
   rows: MatchedChunk[],
   language: string | null,
-  allowedBooks?: Set<string>,
+  allowedBooks: Set<string> | undefined,
+  limits: RagLimits,
 ) {
-  const aboveThreshold = rows.filter((row) => row.similarity > MATCH_THRESHOLD);
+  const aboveThreshold = rows.filter((row) => row.similarity > limits.matchThreshold);
   const afterLang = aboveThreshold.filter(
     (row) => !language || !allowedBooks || allowedBooks.has(row.book_id),
   );
 
   return afterLang
     .sort((a, b) => b.similarity - a.similarity)
-    .slice(0, MATCH_COUNT);
+    .slice(0, limits.matchCount);
 }
 
 function withTimeout<T>(promise: PromiseLike<T>, ms: number): Promise<T | null> {
@@ -390,6 +404,7 @@ function prioritizeTasksForBooks(tasks: BatchSearchTask[], bookIds: string[]): B
 async function searchChunksForBooks(
   embedding: number[],
   bookIds: string[],
+  limits: RagLimits,
 ): Promise<MatchedChunk[]> {
   if (!supabaseAdmin || bookIds.length === 0) return [];
 
@@ -399,7 +414,7 @@ async function searchChunksForBooks(
       query_embedding: embedding,
       p_book_ids: bookIds,
       p_slice_filters: null,
-      p_limit: MATCH_COUNT * 3,
+      p_limit: limits.matchCount * 3,
     }),
     PER_BATCH_TIMEOUT_MS,
   );
@@ -442,6 +457,7 @@ async function loadNamedBookChunks(
   bookIds: string[],
   message: string,
   embedding: number[],
+  limits: RagLimits,
 ): Promise<MatchedChunk[]> {
   if (!supabaseAdmin || bookIds.length === 0) return [];
 
@@ -478,7 +494,7 @@ async function loadNamedBookChunks(
     }
   }
 
-  const vectorHits = await searchChunksForBooks(embedding, bookIds);
+  const vectorHits = await searchChunksForBooks(embedding, bookIds, limits);
   for (const row of vectorHits) {
     if (row.similarity >= CATALOG_VECTOR_THRESHOLD) candidates.push(row);
   }
@@ -513,7 +529,7 @@ async function loadNamedBookChunks(
 
   return dedupeChunksById(candidates)
     .sort((a, b) => b.similarity - a.similarity)
-    .slice(0, MATCH_COUNT);
+    .slice(0, limits.matchCount);
 }
 
 /** Catalog description used when chunks are thin but the book is clearly identified. */
@@ -550,8 +566,10 @@ async function buildCatalogDescriptionChunks(bookIds: string[]): Promise<Matched
 async function searchOneBatchTask(
   embedding: number[],
   task: BatchSearchTask,
+  limits: RagLimits,
 ): Promise<MatchedChunk[]> {
   if (!supabaseAdmin) throw new Error('Supabase service role yapılandırılmamış');
+  const batchLimit = Math.max(4, limits.matchCount * 2);
 
   if (task.slice) {
     const result = await withTimeout(
@@ -560,7 +578,7 @@ async function searchOneBatchTask(
         p_book_id: task.slice.book_id,
         p_id_min: task.slice.id_min,
         p_id_max: task.slice.id_max,
-        p_limit: PER_BATCH_MATCH_LIMIT,
+        p_limit: batchLimit,
       }),
       PER_BATCH_TIMEOUT_MS,
     );
@@ -592,7 +610,7 @@ async function searchOneBatchTask(
       query_embedding: embedding,
       p_book_ids: task.book_ids,
       p_slice_filters: null,
-      p_limit: PER_BATCH_MATCH_LIMIT,
+      p_limit: batchLimit,
     }),
     PER_BATCH_TIMEOUT_MS,
   );
@@ -623,6 +641,7 @@ async function searchChunksInBatches(
   embedding: number[],
   language: string | null,
   priorityBookIds: string[] = [],
+  limits: RagLimits,
 ): Promise<MatchedChunk[]> {
   if (!supabaseAdmin) throw new Error('Supabase service role yapılandırılmamış');
 
@@ -644,14 +663,16 @@ async function searchChunksInBatches(
     }
 
     const wave = tasks.slice(i, i + BATCH_SEARCH_CONCURRENCY);
-    const waveResults = await Promise.all(wave.map((task) => searchOneBatchTask(embedding, task)));
+    const waveResults = await Promise.all(
+      wave.map((task) => searchOneBatchTask(embedding, task, limits))
+    );
 
     for (const rows of waveResults) candidates.push(...rows);
 
-    const ranked = rankMatchedChunks(candidates, language, allowedBooks);
+    const ranked = rankMatchedChunks(candidates, language, allowedBooks, limits);
     const topScore = ranked[0]?.similarity ?? 0;
     if (
-      ranked.length >= MATCH_COUNT &&
+      ranked.length >= limits.matchCount &&
       topScore >= EARLY_EXIT_THRESHOLD &&
       i + BATCH_SEARCH_CONCURRENCY >= Math.max(1, Math.ceil(tasks.length * 0.25))
     ) {
@@ -659,16 +680,20 @@ async function searchChunksInBatches(
     }
   }
 
-  return rankMatchedChunks(candidates, language, allowedBooks);
+  return rankMatchedChunks(candidates, language, allowedBooks, limits);
 }
 
-async function searchChunksLegacy(embedding: number[], language: string | null): Promise<MatchedChunk[]> {
+async function searchChunksLegacy(
+  embedding: number[],
+  language: string | null,
+  limits: RagLimits,
+): Promise<MatchedChunk[]> {
   if (!supabaseAdmin) throw new Error('Supabase service role yapılandırılmamış');
 
   const { data, error } = await supabaseAdmin.rpc('match_book_chunks', {
     query_embedding: embedding,
-    match_threshold: MATCH_THRESHOLD,
-    match_count: MATCH_COUNT,
+    match_threshold: limits.matchThreshold,
+    match_count: limits.matchCount,
     filter_language: language,
   });
 
@@ -688,17 +713,18 @@ async function searchChunks(
   embedding: number[],
   language: string | null,
   message: string,
+  limits: RagLimits,
 ): Promise<MatchedChunk[]> {
   if (!supabaseAdmin) throw new Error('Supabase service role yapılandırılmamış');
 
   const catalogBookIds = await findCatalogBookIds(message, language);
   if (catalogBookIds.length > 0) {
     console.info(`[chat-rag] katalog eşleşmesi: ${catalogBookIds.length} kitap`);
-    const namedChunks = await loadNamedBookChunks(catalogBookIds, message, embedding);
+    const namedChunks = await loadNamedBookChunks(catalogBookIds, message, embedding, limits);
     const descChunks = await buildCatalogDescriptionChunks(catalogBookIds);
     const merged = dedupeChunksById([...descChunks, ...namedChunks])
       .sort((a, b) => b.similarity - a.similarity)
-      .slice(0, MATCH_COUNT);
+      .slice(0, limits.matchCount);
 
     if (merged.length > 0) {
       // Named book wins over weak cross-corpus matches (e.g. "Thursday" in Al-Khisal)
@@ -707,19 +733,19 @@ async function searchChunks(
   }
 
   if (await hasReadyIndexBatches()) {
-    const batchResults = await searchChunksInBatches(embedding, language, catalogBookIds);
+    const batchResults = await searchChunksInBatches(embedding, language, catalogBookIds, limits);
     if (batchResults.length > 0) return batchResults;
 
     console.warn('[chat-rag] Batch sonuç vermedi, legacy fallback');
   }
 
   try {
-    return await searchChunksLegacy(embedding, language);
+    return await searchChunksLegacy(embedding, language, limits);
   } catch (err) {
     if (err instanceof Error && isTimeoutError(err.message)) {
       console.warn('[chat-rag] Legacy timeout, dilsiz tekrar deneniyor');
       try {
-        return await searchChunksLegacy(embedding, null);
+        return await searchChunksLegacy(embedding, null, limits);
       } catch (err2) {
         if (err2 instanceof Error && isTimeoutError(err2.message)) {
           console.warn('[chat-rag] Legacy dilsiz de timeout');
@@ -764,7 +790,7 @@ function buildSourcesContext(chunks: MatchedChunk[], books: Map<string, BookMeta
     .join('\n\n---\n\n');
 }
 
-function buildSystemPrompt(language: string | null): string {
+function languageInstruction(language: string | null): string {
   const langHint =
     language === 'tr'
       ? 'Türkçe'
@@ -775,16 +801,18 @@ function buildSystemPrompt(language: string | null): string {
           : language === 'az'
             ? 'Azərbaycan dilində'
             : 'kullanıcının diliyle';
+  return `Cevabını ${langHint} yaz.`;
+}
 
-  return `Sen Hikme adlı bir İslami kütüphane asistanısın. Yalnızca sana verilen kitap parçalarına dayanarak cevap ver.
-
-Kurallar:
-- Cevabını ${langHint} yaz.
-- Verilen kaynaklarda olmayan bilgiyi uydurma; emin değilsen bunu açıkça söyle.
-- Mümkün olduğunda hangi kitaptan ve sayfadan yararlandığını belirt.
-- Kısa, anlaşılır ve saygılı bir üslup kullan.
-- Fetva veya kişisel dini hüküm verme; kaynakları özetle ve kullanıcıyı katalogdaki eserlere yönlendir.
-- Arapça ayet veya hadis alıntısı gerekiyorsa Arapça metni de ekle.`;
+function buildInstructions(
+  language: string | null,
+  customPrompt: string,
+  tone: ChatReplyTone,
+  length: ChatReplyLength
+): string {
+  return [customPrompt.trim(), styleInstructions(tone, length), languageInstruction(language)]
+    .filter(Boolean)
+    .join('\n\n');
 }
 
 function trimHistory(history: ChatHistoryTurn[]): ChatHistoryTurn[] {
@@ -814,15 +842,21 @@ export async function generateChatBlocks(params: {
   message: string;
   language?: string | null;
   history?: ChatHistoryTurn[];
+  settingsOverride?: ChatSettings;
+  ignoreEnabled?: boolean;
 }): Promise<ChatBlock[]> {
   const message = params.message.trim().slice(0, MAX_MESSAGE_LEN);
   if (!message) throw new Error('Mesaj boş olamaz');
 
+  const settings = params.settingsOverride ?? (await getChatSettings()).settings;
+  if (!params.ignoreEnabled && !settings.enabled) throw new Error('Chat disabled');
+
   const language = normalizeLanguage(params.language);
   const history = trimHistory(params.history ?? []);
+  const limits = ragLimitsFromSettings(settings);
 
   const embedding = await embedQuery(message);
-  const chunks = await searchChunks(embedding, language, message);
+  const chunks = await searchChunks(embedding, language, message, limits);
 
   if (chunks.length === 0) {
     return noSourcesBlocks(language);
@@ -832,27 +866,39 @@ export async function generateChatBlocks(params: {
   const books = await fetchBookMeta(bookIds);
   const sourcesContext = buildSourcesContext(chunks, books);
 
-  const openaiMessages: OpenAI.Chat.ChatCompletionMessageParam[] = [
-    { role: 'system', content: buildSystemPrompt(language) },
-    {
-      role: 'system',
-      content: `Aşağıdaki kitap parçalarını kullan:\n\n${sourcesContext}`,
-    },
+  const input: OpenAI.Responses.ResponseInput = [
     ...history.map((turn) => ({
-      role: turn.role as 'user' | 'assistant',
+      role: turn.role,
       content: turn.content,
     })),
-    { role: 'user', content: message },
+    {
+      role: 'user' as const,
+      content: `Aşağıdaki kitap parçalarını kullan:\n\n${sourcesContext}\n\nKullanıcı sorusu:\n${message}`,
+    },
   ];
 
-  const completion = await getOpenAI().chat.completions.create({
-    model: CHAT_MODEL,
-    messages: openaiMessages,
-    temperature: 0.4,
-    max_tokens: 1200,
-  });
+  const capabilities = getChatModelCapabilities(settings.model);
+  const request: OpenAI.Responses.ResponseCreateParamsNonStreaming = {
+    model: settings.model,
+    instructions: buildInstructions(language, settings.systemPrompt, settings.tone, settings.length),
+    input,
+    max_output_tokens: settings.maxTokens,
+    store: false,
+  };
+  if (capabilities.supportsTemperature) {
+    request.temperature = settings.temperature;
+  }
+  if (
+    capabilities.supportsReasoning &&
+    settings.reasoningEffort &&
+    settings.reasoningEffort !== 'none'
+  ) {
+    request.reasoning = { effort: settings.reasoningEffort };
+  }
 
-  const answer = completion.choices[0]?.message?.content?.trim();
+  const response = await getOpenAI().responses.create(request);
+
+  const answer = response.output_text?.trim();
   if (!answer) throw new Error('Model cevap üretmedi');
 
   const blocks: ChatBlock[] = [{ type: 'text', content: answer }];

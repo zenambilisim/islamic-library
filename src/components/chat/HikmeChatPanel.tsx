@@ -10,7 +10,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import type { Book } from '@/types';
 import { useBookModal } from '@/contexts/BookModalContext';
-import { useChatBooks } from '@/components/chat/GlobalHikmeChat';
+import { useChatBooks, useChatUiSettings } from '@/components/chat/GlobalHikmeChat';
 import { resolveAuthorDisplayName } from '@/lib/author-display-name';
 import {
   fetchChatResponse,
@@ -131,7 +131,9 @@ function MessageBlocks({
 
 const HikmeChatPanel = ({ isMobile, onClose, className = '' }: HikmeChatPanelProps) => {
   const { t, i18n } = useTranslation();
+  const { displayName, enabled } = useChatUiSettings();
   const { openDetails } = useBookModal();
+  const assistantName = displayName.trim() || t('hikme.name');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [thinking, setThinking] = useState(false);
@@ -149,7 +151,7 @@ const HikmeChatPanel = ({ isMobile, onClose, className = '' }: HikmeChatPanelPro
   const sendMessage = useCallback(
     async (text: string) => {
       const trimmed = text.trim();
-      if (!trimmed || thinking) return;
+      if (!trimmed || thinking || !enabled) return;
 
       const history = messagesToHistory(messages);
       setMessages((m) => [...m, { role: 'user', text: trimmed }]);
@@ -174,7 +176,7 @@ const HikmeChatPanel = ({ isMobile, onClose, className = '' }: HikmeChatPanelPro
         setThinking(false);
       }
     },
-    [messages, thinking, i18n.language, t],
+    [messages, thinking, i18n.language, t, enabled],
   );
 
   const handleSend = () => {
@@ -198,11 +200,17 @@ const HikmeChatPanel = ({ isMobile, onClose, className = '' }: HikmeChatPanelPro
       <div className="flex shrink-0 items-center gap-3 border-b border-[var(--border)] bg-[var(--bg-elev)] px-5 py-4">
         <div className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-800 text-white">
           <Sparkles size={20} strokeWidth={1.4} />
-          <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[var(--bg-elev)] bg-green-500" />
+          <span
+            className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[var(--bg-elev)] ${
+              enabled ? 'bg-green-500' : 'bg-ink-faint'
+            }`}
+          />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="font-display text-[17px] font-semibold leading-tight text-ink">{t('hikme.name')}</p>
-          <p className="text-[11px] tracking-wide text-ink-muted">{t('hikme.status')}</p>
+          <p className="font-display text-[17px] font-semibold leading-tight text-ink">{assistantName}</p>
+          <p className="text-[11px] tracking-wide text-ink-muted">
+            {enabled ? t('hikme.status') : t('hikme.disabledStatus')}
+          </p>
         </div>
         <div className="flex gap-1.5">
           <button
@@ -230,7 +238,12 @@ const HikmeChatPanel = ({ isMobile, onClose, className = '' }: HikmeChatPanelPro
         ref={bodyRef}
         className="chat-body flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5"
       >
-        {messages.length === 0 && (
+        {!enabled && (
+          <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-2)] p-5">
+            <p className="text-[13px] leading-relaxed text-ink-muted">{t('hikme.disabledBody')}</p>
+          </div>
+        )}
+        {enabled && messages.length === 0 && (
           <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-2)] p-5">
             <p className="font-display text-[19px] font-semibold tracking-tight text-ink">
               {t('hikme.greet.title')}
@@ -274,15 +287,16 @@ const HikmeChatPanel = ({ isMobile, onClose, className = '' }: HikmeChatPanelPro
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={t('hikme.placeholder')}
+            placeholder={enabled ? t('hikme.placeholder') : t('hikme.disabledPlaceholder')}
             rows={1}
-            className="max-h-[100px] min-h-[22px] flex-1 resize-none border-none bg-transparent py-2 text-[13.5px] leading-snug text-ink outline-none placeholder:text-ink-faint"
+            disabled={!enabled}
+            className="max-h-[100px] min-h-[22px] flex-1 resize-none border-none bg-transparent py-2 text-[13.5px] leading-snug text-ink outline-none placeholder:text-ink-faint disabled:opacity-60"
           />
           <div className="flex shrink-0 pb-0.5">
             <button
               type="button"
               onClick={handleSend}
-              disabled={!input.trim() || thinking}
+              disabled={!enabled || !input.trim() || thinking}
               className="send-btn grid h-[34px] w-[34px] place-items-center rounded-[10px] bg-accent text-white transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ArrowUp size={16} />

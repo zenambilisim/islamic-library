@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { Home, KeyRound, LayoutDashboard, LogOut, Menu, X } from 'lucide-react';
+import { Home, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquare, X } from 'lucide-react';
 import SiteLogo from '@/components/layout/SiteLogo';
 import ThemeToggle from '@/components/layout/ThemeToggle';
 import { normalizeLanguage, reloadWithLanguage } from '@/lib/locale';
@@ -36,6 +36,12 @@ const AdminNavbar = () => {
 
   const navItems = [
     { key: 'dashboard', label: t('admin.nav.dashboard'), href: '/admin/dashboard', icon: LayoutDashboard },
+    {
+      key: 'chatSettings',
+      label: t('admin.nav.chatSettings'),
+      href: '/admin/chat-settings',
+      icon: MessageSquare,
+    },
     {
       key: 'changePassword',
       label: t('admin.nav.changePassword'),

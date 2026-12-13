@@ -172,6 +172,10 @@
       padding-left: 24px;
       padding-right: 24px;
     }
+
+    .site-chat-layout--no-chat {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   .site-chat-column {

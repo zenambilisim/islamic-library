@@ -143,6 +143,9 @@
   "hikme": {
     "name": "Hikmə",
     "status": "Kitabxananın süni intellekt bələdçisi · onlayn",
+    "disabledStatus": "Hazırda oflayn",
+    "disabledBody": "Hikmə hazırda əlçatan deyil. Zəhmət olmasa sonra yenidən cəhd edin.",
+    "disabledPlaceholder": "Söhbət bağlıdır",
     "newChat": "Yeni söhbət",
     "more": "Daha çox",
     "open": "Aç",
@@ -305,7 +308,8 @@
       "adminArea": "Admin",
       "bulkUpload": "Toplu yüklə",
       "changePassword": "Şifrəni dəyiş",
-      "traffic": "Sayt trafiki"
+      "traffic": "Sayt trafiki",
+      "chatSettings": "Chat Settings"
     },
     "changePassword": {
       "title": "Şifrəni dəyiş",
@@ -335,7 +339,71 @@
       "authorsDesc": "Müəllifləri idarə edin və yenilərini əlavə edin",
       "goToAuthors": "Müəlliflər səhifəsinə",
       "categoriesDesc": "Kateqoriyaları idarə edin",
-      "goToCategories": "Kateqoriyalar səhifəsinə"
+      "goToCategories": "Kateqoriyalar səhifəsinə",
+      "chatSettingsDesc": "Hikme söhbət köməkçisini tənzimləyin",
+      "goToChatSettings": "Chat ayarlarına keç"
+    },
+    "chatSettings": {
+      "title": "Chat Settings",
+      "description": "Hikme-nin modelini, təlimatını və RAG ayarlarını idarə edin.",
+      "loading": "Ayarlar yüklənir…",
+      "enabled": "Hikme söhbətini aç",
+      "enabledHint": "Söndürüləndə panel görünür qalır; istifadəçiyə mesaj göstərilir və OpenAI çağırışı edilmir.",
+      "model": "Cavab modeli",
+      "modelHint": "Yalnız söhbət cavabı üçündür. Embedding modeli (text-embedding-3-small) dəyişmir.",
+      "customModel": "Xüsusi model identifikatoru",
+      "displayName": "Köməkçi adı",
+      "tone": "Cavab üslubu",
+      "toneHint": "Sistem təlimatına əlavə olunur. Səmimi / neytral / rəsmi.",
+      "tones": {
+        "casual": "Səmimi",
+        "neutral": "Neytral",
+        "formal": "Rəsmi"
+      },
+      "length": "Cavab uzunluğu",
+      "lengthHint": "Qısa və anlaşıqlı, tarazlı və ya uzun və ətraflı.",
+      "lengths": {
+        "concise": "Qısa və anlaşıqlı",
+        "balanced": "Tarazlı",
+        "detailed": "Uzun və ətraflı"
+      },
+      "systemPrompt": "Sistem təlimatı",
+      "systemPromptHint": "Modelin necə cavab verəcəyini müəyyən edir. Cavab dili avtomatik əlavə olunur.",
+      "temperature": "Yaradıcılıq (temperature)",
+      "temperatureUnsupported": "Bu model temperature parametrini dəstəkləmir; dəyər nəzərə alınmır.",
+      "maxTokens": "Maksimum çıxış (max_output_tokens)",
+      "maxTokensHint": "Bu model üçün yuxarı hədd {{max}}.",
+      "reasoning": "Fikirləşmə (reasoning.effort)",
+      "reasoningHint": "Yalnız dəstəkləyən modellərdə Responses API-yə göndərilir.",
+      "reasoningEfforts": {
+        "none": "Yox",
+        "minimal": "Minimal",
+        "low": "Aşağı",
+        "medium": "Orta",
+        "high": "Yüksək"
+      },
+      "chunkCount": "Mənbə parça sayı",
+      "chunkCountHint": "Hər sualda modelə göndəriləcək RAG parça sayı (3–30).",
+      "similarity": "Oxşarlıq həddi",
+      "similarityHint": "Aşağı hədd daha çox, yüksək hədd daha seçici nəticə gətirir.",
+      "testQuestion": "Test sualı",
+      "testHint": "Saxlamadan cari qaralama ayarlarla cavab yaradır. İstifadəçiyə görünmür.",
+      "testPlaceholder": "Məs. Kitabxanada səbir haqqında nə var?",
+      "test": "Test et",
+      "testing": "Test edilir…",
+      "testEmpty": "Model boş cavab verdi.",
+      "testQuestionRequired": "Test üçün sual yazın.",
+      "testError": "Test uğursuz oldu.",
+      "save": "Saxla",
+      "saving": "Saxlanılır…",
+      "reset": "Standarta qayıt",
+      "revert": "Əvvəlkinə qayıt",
+      "revertSuccess": "Əvvəlki ayarlar bərpa olundu.",
+      "revertError": "Əvvəlki ayarlara qayıtmaq mümkün olmadı.",
+      "success": "Ayarlar saxlanıldı.",
+      "error": "Ayarlar saxlanılmadı.",
+      "loadError": "Ayarlar yüklənmədi.",
+      "missingTable": "chat_settings cədvəli yoxdur və ya köhnədir. docs/chat-settings.sql faylını Supabase SQL Editor-də işə salın."
     },
     "traffic": {
       "title": "Sayt trafiki",

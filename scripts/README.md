@@ -1,5 +1,3 @@
-Redeploy testi
-
 # 📚 Book Uploader Script
 
 Toplu kitap yükleme script'i. Local klasörlerden Supabase'e yüzlerce kitabı otomatik yükler.

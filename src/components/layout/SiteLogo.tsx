@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { useTranslation } from 'react-i18next';
 import { BookOpen } from 'lucide-react';
 import { SITE_LOGO_PATH } from '@/lib/site-branding';
@@ -28,7 +29,7 @@ const SiteLogo = ({ size = 38, className = '', imageClassName = '' }: SiteLogoPr
   }
 
   return (
-    <img
+    <Image
       src={SITE_LOGO_PATH}
       alt={t('common.logoAlt', 'Islamic Library Logo')}
       width={size}

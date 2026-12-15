@@ -90,13 +90,10 @@ function rowToSettings(row: Record<string, unknown>): ChatSettings {
     systemPrompt: typeof row.system_prompt === 'string' ? row.system_prompt : undefined,
     temperature: typeof row.temperature === 'number' ? row.temperature : Number(row.temperature),
     maxTokens: typeof row.max_tokens === 'number' ? row.max_tokens : Number(row.max_tokens),
-    tone: row.reply_tone,
-    length: row.reply_length,
+    tone: isChatReplyTone(row.reply_tone) ? row.reply_tone : undefined,
+    length: isChatReplyLength(row.reply_length) ? row.reply_length : undefined,
     model: typeof row.model === 'string' ? row.model : undefined,
-    reasoningEffort:
-      row.reasoning_effort === null || row.reasoning_effort === ''
-        ? ''
-        : (row.reasoning_effort as ChatSettings['reasoningEffort']),
+    reasoningEffort: isChatReasoningEffort(row.reasoning_effort) ? row.reasoning_effort : '',
     chunkCount: typeof row.chunk_count === 'number' ? row.chunk_count : Number(row.chunk_count),
     similarityThreshold:
       typeof row.similarity_threshold === 'number'

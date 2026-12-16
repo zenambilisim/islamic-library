@@ -36,6 +36,7 @@ export async function POST(request: NextRequest) {
     question?: unknown;
     language?: unknown;
     settings?: Partial<ChatSettings>;
+    debug?: unknown;
   };
   const question = typeof body.question === 'string' ? body.question.trim() : '';
   if (!question) {
@@ -44,9 +45,26 @@ export async function POST(request: NextRequest) {
 
   const settings = normalizeChatSettings(body.settings ?? {});
   const language = typeof body.language === 'string' ? body.language : 'tr';
+  const debug = body.debug === true;
 
   try {
     const started = Date.now();
+    if (debug) {
+      const result = await generateChatBlocks({
+        message: question,
+        language,
+        settingsOverride: settings,
+        ignoreEnabled: true,
+        includeDebug: true,
+      });
+      return NextResponse.json({
+        blocks: result.blocks,
+        debug: result.debug,
+        elapsedMs: Date.now() - started,
+        model: settings.model,
+      });
+    }
+
     const blocks = await generateChatBlocks({
       message: question,
       language,

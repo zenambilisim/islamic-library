@@ -49,6 +49,9 @@ const SEARCH_STOPWORDS = new Set([
 
 export type ChatHistoryTurn = { role: 'user' | 'assistant'; content: string };
 
+export type RagChunkOrigin = 'vector' | 'text' | 'intro' | 'description';
+export type RagSearchRoute = 'catalog' | 'batch' | 'legacy' | 'legacy-nolang' | 'empty';
+
 interface MatchedChunk {
   id: string;
   book_id: string;
@@ -57,6 +60,35 @@ interface MatchedChunk {
   chunk_index: number;
   content: string;
   similarity: number;
+  origin?: RagChunkOrigin;
+}
+
+export interface RagRetrievalDebug {
+  embeddingModel: string;
+  embeddedQuery: string;
+  route: RagSearchRoute;
+  rpcs: string[];
+  catalogBooks: { id: string; title: string }[];
+  sentToModel: boolean;
+  sourcesContext: string;
+  chunks: {
+    rank: number;
+    id: string;
+    bookId: string;
+    bookTitle: string;
+    pageNumber: number | null;
+    chunkIndex: number;
+    similarity: number;
+    origin: RagChunkOrigin;
+    content: string;
+  }[];
+}
+
+interface SearchResult {
+  chunks: MatchedChunk[];
+  route: RagSearchRoute;
+  rpcs: string[];
+  catalogBookIds: string[];
 }
 
 interface BookMeta {
@@ -489,6 +521,7 @@ async function loadNamedBookChunks(
           chunk_index: row.chunk_index as number,
           content: row.content as string,
           similarity: 0.95,
+          origin: 'text',
         });
       }
     }
@@ -496,7 +529,7 @@ async function loadNamedBookChunks(
 
   const vectorHits = await searchChunksForBooks(embedding, bookIds, limits);
   for (const row of vectorHits) {
-    if (row.similarity >= CATALOG_VECTOR_THRESHOLD) candidates.push(row);
+    if (row.similarity >= CATALOG_VECTOR_THRESHOLD) candidates.push({ ...row, origin: 'vector' });
   }
 
   if (candidates.length < 2) {
@@ -522,6 +555,7 @@ async function loadNamedBookChunks(
           chunk_index: row.chunk_index as number,
           content: row.content as string,
           similarity: 0.85,
+          origin: 'intro',
         });
       }
     }
@@ -558,6 +592,7 @@ async function buildCatalogDescriptionChunks(bookIds: string[]): Promise<Matched
       chunk_index: -1,
       content: `Book title: ${row.title}\n\n${description}`,
       similarity: 0.99,
+      origin: 'description',
     });
   }
   return out;
@@ -642,11 +677,11 @@ async function searchChunksInBatches(
   language: string | null,
   priorityBookIds: string[] = [],
   limits: RagLimits,
-): Promise<MatchedChunk[]> {
+): Promise<{ chunks: MatchedChunk[]; rpcs: string[] }> {
   if (!supabaseAdmin) throw new Error('Supabase service role yapılandırılmamış');
 
   const { batches, allowedBooks } = await fetchReadyIndexBatches(language);
-  if (batches.length === 0) return [];
+  if (batches.length === 0) return { chunks: [], rpcs: [] };
 
   const allTasks = expandBatchesToTasks(batches);
   const tasks =
@@ -654,6 +689,7 @@ async function searchChunksInBatches(
       ? prioritizeTasksForBooks(allTasks, priorityBookIds)
       : allTasks.slice(0, MAX_BATCH_TASKS);
   const candidates: MatchedChunk[] = [];
+  const rpcs = new Set<string>();
   const searchStart = Date.now();
 
   for (let i = 0; i < tasks.length; i += BATCH_SEARCH_CONCURRENCY) {
@@ -663,11 +699,16 @@ async function searchChunksInBatches(
     }
 
     const wave = tasks.slice(i, i + BATCH_SEARCH_CONCURRENCY);
+    for (const task of wave) {
+      rpcs.add(task.slice ? 'match_book_chunks_slice' : 'match_book_chunks_batch');
+    }
     const waveResults = await Promise.all(
       wave.map((task) => searchOneBatchTask(embedding, task, limits))
     );
 
-    for (const rows of waveResults) candidates.push(...rows);
+    for (const rows of waveResults) {
+      for (const row of rows) candidates.push({ ...row, origin: 'vector' });
+    }
 
     const ranked = rankMatchedChunks(candidates, language, allowedBooks, limits);
     const topScore = ranked[0]?.similarity ?? 0;
@@ -676,11 +717,11 @@ async function searchChunksInBatches(
       topScore >= EARLY_EXIT_THRESHOLD &&
       i + BATCH_SEARCH_CONCURRENCY >= Math.max(1, Math.ceil(tasks.length * 0.25))
     ) {
-      return ranked;
+      return { chunks: ranked, rpcs: [...rpcs] };
     }
   }
 
-  return rankMatchedChunks(candidates, language, allowedBooks, limits);
+  return { chunks: rankMatchedChunks(candidates, language, allowedBooks, limits), rpcs: [...rpcs] };
 }
 
 async function searchChunksLegacy(
@@ -706,7 +747,7 @@ async function searchChunksLegacy(
     }
     throw new Error(`Vektör araması başarısız: ${detail}`);
   }
-  return (data ?? []) as MatchedChunk[];
+  return ((data ?? []) as MatchedChunk[]).map((row) => ({ ...row, origin: 'vector' as const }));
 }
 
 async function searchChunks(
@@ -714,7 +755,7 @@ async function searchChunks(
   language: string | null,
   message: string,
   limits: RagLimits,
-): Promise<MatchedChunk[]> {
+): Promise<SearchResult> {
   if (!supabaseAdmin) throw new Error('Supabase service role yapılandırılmamış');
 
   const catalogBookIds = await findCatalogBookIds(message, language);
@@ -728,28 +769,50 @@ async function searchChunks(
 
     if (merged.length > 0) {
       // Named book wins over weak cross-corpus matches (e.g. "Thursday" in Al-Khisal)
-      return merged;
+      return {
+        chunks: merged,
+        route: 'catalog',
+        rpcs: ['match_book_chunks_batch'],
+        catalogBookIds,
+      };
     }
   }
 
   if (await hasReadyIndexBatches()) {
     const batchResults = await searchChunksInBatches(embedding, language, catalogBookIds, limits);
-    if (batchResults.length > 0) return batchResults;
+    if (batchResults.chunks.length > 0) {
+      return {
+        chunks: batchResults.chunks,
+        route: 'batch',
+        rpcs: batchResults.rpcs,
+        catalogBookIds,
+      };
+    }
 
     console.warn('[chat-rag] Batch sonuç vermedi, legacy fallback');
   }
 
   try {
-    return await searchChunksLegacy(embedding, language, limits);
+    return {
+      chunks: await searchChunksLegacy(embedding, language, limits),
+      route: 'legacy',
+      rpcs: ['match_book_chunks'],
+      catalogBookIds,
+    };
   } catch (err) {
     if (err instanceof Error && isTimeoutError(err.message)) {
       console.warn('[chat-rag] Legacy timeout, dilsiz tekrar deneniyor');
       try {
-        return await searchChunksLegacy(embedding, null, limits);
+        return {
+          chunks: await searchChunksLegacy(embedding, null, limits),
+          route: 'legacy-nolang',
+          rpcs: ['match_book_chunks'],
+          catalogBookIds,
+        };
       } catch (err2) {
         if (err2 instanceof Error && isTimeoutError(err2.message)) {
           console.warn('[chat-rag] Legacy dilsiz de timeout');
-          return [];
+          return { chunks: [], route: 'empty', rpcs: ['match_book_chunks'], catalogBookIds };
         }
         throw err2;
       }
@@ -838,13 +901,57 @@ function noSourcesBlocks(language: string | null): ChatBlock[] {
   return [{ type: 'text', content: text }];
 }
 
-export async function generateChatBlocks(params: {
+function buildRetrievalDebug(
+  embeddedQuery: string,
+  searched: SearchResult,
+  chunks: MatchedChunk[],
+  books: Map<string, BookMeta>,
+  sourcesContext: string,
+  sentToModel: boolean,
+): RagRetrievalDebug {
+  return {
+    embeddingModel: EMBEDDING_MODEL,
+    embeddedQuery,
+    route: searched.route,
+    rpcs: searched.rpcs,
+    catalogBooks: searched.catalogBookIds.map((id) => ({
+      id,
+      title: books.get(id)?.title ?? id,
+    })),
+    sentToModel,
+    sourcesContext,
+    chunks: chunks.map((chunk, index) => ({
+      rank: index + 1,
+      id: chunk.id,
+      bookId: chunk.book_id,
+      bookTitle: books.get(chunk.book_id)?.title ?? 'Kitap',
+      pageNumber: chunk.page_number,
+      chunkIndex: chunk.chunk_index,
+      similarity: chunk.similarity,
+      origin: chunk.origin ?? 'vector',
+      content: chunk.content,
+    })),
+  };
+}
+
+type GenerateChatParams = {
   message: string;
   language?: string | null;
   history?: ChatHistoryTurn[];
   settingsOverride?: ChatSettings;
   ignoreEnabled?: boolean;
-}): Promise<ChatBlock[]> {
+  includeDebug?: boolean;
+};
+
+export async function generateChatBlocks(
+  params: GenerateChatParams & { includeDebug: true },
+): Promise<{ blocks: ChatBlock[]; debug: RagRetrievalDebug }>;
+export async function generateChatBlocks(
+  params: GenerateChatParams & { includeDebug?: false },
+): Promise<ChatBlock[]>;
+export async function generateChatBlocks(
+  params: GenerateChatParams,
+): Promise<ChatBlock[] | { blocks: ChatBlock[]; debug: RagRetrievalDebug }> {
   const message = params.message.trim().slice(0, MAX_MESSAGE_LEN);
   if (!message) throw new Error('Mesaj boş olamaz');
 
@@ -856,15 +963,29 @@ export async function generateChatBlocks(params: {
   const limits = ragLimitsFromSettings(settings);
 
   const embedding = await embedQuery(message);
-  const chunks = await searchChunks(embedding, language, message, limits);
+  const searched = await searchChunks(embedding, language, message, limits);
+  const chunks = searched.chunks;
+
+  const citedBookIds = [...new Set(chunks.map((c) => c.book_id))];
+  const metaIds = params.includeDebug
+    ? [...new Set([...citedBookIds, ...searched.catalogBookIds])]
+    : citedBookIds;
+  const books = metaIds.length > 0 ? await fetchBookMeta(metaIds) : new Map<string, BookMeta>();
+  const sourcesContext = chunks.length > 0 ? buildSourcesContext(chunks, books) : '';
+
+  const finish = (blocks: ChatBlock[], sentToModel: boolean) => {
+    if (!params.includeDebug) return blocks;
+    return {
+      blocks,
+      debug: buildRetrievalDebug(message, searched, chunks, books, sourcesContext, sentToModel),
+    };
+  };
 
   if (chunks.length === 0) {
-    return noSourcesBlocks(language);
+    return finish(noSourcesBlocks(language), false);
   }
 
-  const bookIds = [...new Set(chunks.map((c) => c.book_id))];
-  const books = await fetchBookMeta(bookIds);
-  const sourcesContext = buildSourcesContext(chunks, books);
+  const bookIds = citedBookIds;
 
   const input: OpenAI.Responses.ResponseInput = [
     ...history.map((turn) => ({
@@ -905,5 +1026,5 @@ export async function generateChatBlocks(params: {
   if (bookIds.length > 0) {
     blocks.push({ type: 'books', bookIds });
   }
-  return blocks;
+  return finish(blocks, true);
 }

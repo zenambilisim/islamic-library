@@ -31,6 +31,28 @@ import {
 } from '@/lib/chat-settings-defaults';
 import { CHAT_MODEL_OPTIONS, getChatModelCapabilities } from '@/lib/chat-models';
 
+type TestDebugChunk = {
+  rank: number;
+  id: string;
+  bookId: string;
+  bookTitle: string;
+  pageNumber: number | null;
+  similarity: number;
+  origin: 'vector' | 'text' | 'intro' | 'description';
+  content: string;
+};
+
+type TestDebug = {
+  embeddingModel: string;
+  embeddedQuery: string;
+  route: 'catalog' | 'batch' | 'legacy' | 'legacy-nolang' | 'empty';
+  rpcs: string[];
+  catalogBooks: { id: string; title: string }[];
+  sentToModel: boolean;
+  sourcesContext: string;
+  chunks: TestDebugChunk[];
+};
+
 const ChatSettingsPage = () => {
   const { t, i18n } = useTranslation();
   const [loading, setLoading] = useState(true);
@@ -42,6 +64,8 @@ const ChatSettingsPage = () => {
   const [hasPrevious, setHasPrevious] = useState(false);
   const [testQuestion, setTestQuestion] = useState('');
   const [testAnswer, setTestAnswer] = useState<string | null>(null);
+  const [debugMode, setDebugMode] = useState(false);
+  const [testDebug, setTestDebug] = useState<TestDebug | null>(null);
   const [status, setStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   const capabilities = useMemo(() => getChatModelCapabilities(form.model), [form.model]);
@@ -114,6 +138,7 @@ const ChatSettingsPage = () => {
     }
     setTesting(true);
     setTestAnswer(null);
+    setTestDebug(null);
     setStatus(null);
     try {
       const res = await fetch('/api/admin/chat-settings/test', {
@@ -124,12 +149,16 @@ const ChatSettingsPage = () => {
           question,
           language: i18n.language,
           settings: form,
+          debug: debugMode,
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setStatus({ type: 'error', message: data.error || t('admin.chatSettings.testError') });
         return;
+      }
+      if (debugMode && data.debug && Array.isArray(data.debug.chunks)) {
+        setTestDebug(data.debug as TestDebug);
       }
       const text = Array.isArray(data.blocks)
         ? data.blocks
@@ -485,6 +514,20 @@ const ChatSettingsPage = () => {
                 className={`${adminTextarea} min-h-[80px]`}
                 placeholder={t('admin.chatSettings.testPlaceholder')}
               />
+              <label className="mt-3 flex cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={debugMode}
+                  onChange={(e) => setDebugMode(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
+                />
+                <span>
+                  <span className="block text-sm font-medium text-ink">{t('admin.chatSettings.debugMode')}</span>
+                  <span className="mt-0.5 block text-[12.5px] text-ink-muted">
+                    {t('admin.chatSettings.debugModeHint')}
+                  </span>
+                </span>
+              </label>
               <button
                 type="button"
                 className={`${adminBtnSecondary} mt-2`}
@@ -497,6 +540,105 @@ const ChatSettingsPage = () => {
                 <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-3 text-[13px] leading-relaxed text-ink">
                   {testAnswer}
                 </pre>
+              )}
+              {testDebug && (
+                <div className="mt-3 space-y-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-3 text-[13px] text-ink">
+                  <p className="text-[12.5px] text-ink-muted">
+                    {testDebug.sentToModel
+                      ? t('admin.chatSettings.debugSent')
+                      : t('admin.chatSettings.debugNotSent')}
+                  </p>
+                  <dl className="grid gap-2 sm:grid-cols-2">
+                    <div>
+                      <dt className="text-[11px] uppercase tracking-wide text-ink-faint">
+                        {t('admin.chatSettings.debugEmbedding')}
+                      </dt>
+                      <dd className="mt-0.5 font-medium">{testDebug.embeddingModel}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[11px] uppercase tracking-wide text-ink-faint">
+                        {t('admin.chatSettings.debugRoute')}
+                      </dt>
+                      <dd className="mt-0.5 font-medium">
+                        {t(`admin.chatSettings.debugRoutes.${testDebug.route}`, {
+                          defaultValue: testDebug.route,
+                        })}
+                      </dd>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <dt className="text-[11px] uppercase tracking-wide text-ink-faint">
+                        {t('admin.chatSettings.debugQuery')}
+                      </dt>
+                      <dd className="mt-0.5 whitespace-pre-wrap">{testDebug.embeddedQuery}</dd>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <dt className="text-[11px] uppercase tracking-wide text-ink-faint">
+                        {t('admin.chatSettings.debugRpcs')}
+                      </dt>
+                      <dd className="mt-0.5 font-medium">
+                        {testDebug.rpcs.length > 0
+                          ? testDebug.rpcs.join(', ')
+                          : t('admin.chatSettings.debugNoRpc')}
+                      </dd>
+                    </div>
+                    {testDebug.catalogBooks.length > 0 && (
+                      <div className="sm:col-span-2">
+                        <dt className="text-[11px] uppercase tracking-wide text-ink-faint">
+                          {t('admin.chatSettings.debugCatalog')}
+                        </dt>
+                        <dd className="mt-0.5">{testDebug.catalogBooks.map((book) => book.title).join(', ')}</dd>
+                      </div>
+                    )}
+                  </dl>
+                  <div>
+                    <p className="text-[11px] uppercase tracking-wide text-ink-faint">
+                      {t('admin.chatSettings.debugChunks')} ({testDebug.chunks.length})
+                    </p>
+                    {testDebug.chunks.length === 0 ? (
+                      <p className="mt-1 text-ink-muted">{t('admin.chatSettings.debugEmpty')}</p>
+                    ) : (
+                      <ol className="mt-2 space-y-2">
+                        {testDebug.chunks.map((chunk) => {
+                          const pageShown = chunk.pageNumber != null && chunk.pageNumber > 0;
+                          return (
+                            <li
+                              key={`${chunk.rank}-${chunk.id}`}
+                              className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-elev)] p-3"
+                            >
+                              <p className="font-medium">
+                                {chunk.rank}. {chunk.bookTitle}
+                              </p>
+                              <p className="mt-1 text-[12px] text-ink-muted">
+                                {t('admin.chatSettings.debugSimilarity')}: {chunk.similarity.toFixed(4)}
+                                {' · '}
+                                {t('admin.chatSettings.debugPage')}:{' '}
+                                {pageShown ? chunk.pageNumber : t('admin.chatSettings.debugNoPage')}
+                                {!pageShown ? ` (${t('admin.chatSettings.debugPageOmitted')})` : ''}
+                                {' · '}
+                                {t(`admin.chatSettings.debugOrigins.${chunk.origin}`, {
+                                  defaultValue: chunk.origin,
+                                })}
+                              </p>
+                              <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap text-[12.5px] leading-relaxed">
+                                {chunk.content}
+                              </pre>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    )}
+                  </div>
+                  {testDebug.sourcesContext && (
+                    <details>
+                      <summary className="cursor-pointer text-[12.5px] font-medium text-ink-muted">
+                        {t('admin.chatSettings.debugSources')}
+                      </summary>
+                      <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap text-[12.5px] leading-relaxed">
+                        {testDebug.sourcesContext}
+                      </pre>
+                    </details>
+                  )}
+                </div>
               )}
             </AdminFormSection>
 

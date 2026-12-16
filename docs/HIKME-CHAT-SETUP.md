@@ -21,7 +21,7 @@ Bu rehber, kütüphanedeki kitaplara dayalı **Hikme AI sohbet** özelliğini ç
 
 ## Genel Bakış
 
-Hikme sohbeti şu akışla çalışır:
+Hikme sohbeti şu akışla çalışır. Güncel RPC seçimi, embedding ve debug ayrıntısı `docs/hikme-arama/HIKME-ARAMA-AKISI.md` dosyasındadır. Aynı klasörde ilgili kodun gönderilebilir kopyaları da durur. Aşağıdaki şema kurulum özetidir.
 
 ```mermaid
 flowchart LR
@@ -456,6 +456,7 @@ Kurulumu tamamladığınızda şunların hepsi ✅ olmalı:
 | `scripts/index-books.mjs` | PDF indexleme script'i |
 | `src/app/api/chat/route.ts` | Chat API endpoint |
 | `src/lib/chat-rag.ts` | Embedding + arama + GPT mantığı |
+| `docs/hikme-arama/HIKME-ARAMA-AKISI.md` | Güncel arama yolu, RPC seçimi, debug ve kaynak kopyaları |
 | `.env.example` | Gerekli ortam değişkenleri şablonu |
 
 Sorularınız için proje içi diğer rehberlere de bakabilirsiniz: `docs/BULK-BOOK-UPLOAD-GUIDE.md`, `docs/DEPLOYMENT-GUIDE.md`.
